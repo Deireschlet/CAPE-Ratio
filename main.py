@@ -1,30 +1,32 @@
 import pandas as pd
-import numpy as np
+import sys
 
-from helper import compute_cape, parse_decimal_date, cape_regression, plot_figure_1
+from helper import parse_decimal_date, task_2, task_3
+
 
 
 def main():
-    raw_data = pd.read_excel("data/ie_data.xls", sheet_name="Data", skiprows=7)
+    try:
+        #load data and set date index
+        raw_data = pd.read_excel("data/ie_data.xls", sheet_name="Data", skiprows=7)
+        raw_data = raw_data.dropna(subset=["Date"]).copy()
+        raw_data["Date"] = raw_data["Date"].apply(parse_decimal_date)
+        raw_data = raw_data.set_index("Date")
+    except Exception as e:
+        print(f"Error during data preprocessing: {e}")
+        sys.exit()
 
-    raw_data = raw_data.dropna(subset=["Date"]).copy()
-    raw_data["Date"] = raw_data["Date"].apply(parse_decimal_date)
-    raw_data = raw_data.set_index("Date")
+    try:
+        print("Running Task 2...")
+        task_2(raw_data)
+    except Exception as e:
+        print(f"[ERROR] Task 2 failed:\n {e}")
 
-    real_annualized_10Y_return = raw_data["Real Return"]
-
-    # Compute CAPE ratio
-    cape_ratio = compute_cape(raw_data["Price"], raw_data["Earnings"])
-    log_cape_ratio = np.log(cape_ratio)
-
-    model, r2_score = cape_regression(log_cape_ratio, real_annualized_10Y_return)
-
-    alpha, beta = model.intercept_, model.coef_[0]
-
-    y_pred = model.predict(log_cape_ratio.values.reshape(-1, 1))
-
-    plot_figure_1(real_annualized_10Y_return, y_pred, cape_ratio, alpha, beta, r2_score)
-
+    try:
+        print("\nRunning Task 3...")
+        task_3(raw_data)
+    except Exception as e:
+        print(f"[ERROR] Task 3 failed:\n {e}")
 
 if __name__ == "__main__":
     main()
