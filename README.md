@@ -1,45 +1,41 @@
-# CAPE Ratio Regression
+# 📈 CAPE Ratio Analysis
 
-This repository replicates the analysis of the **Cyclically Adjusted Price/Earnings (CAPE) ratio**, following Siegel & Shiller (2018).  
-It runs a regression of **10-year forward real stock returns** on the log of the CAPE ratio and visualizes the relationship as in *Figure 1* of the paper.
+A Python project for analyzing the **Cyclically Adjusted Price-to-Earnings (CAPE) ratio** and its relationship with long-term stock returns. This tool uses historical S&P 500 data to explore whether CAPE can predict future market performance.
 
----
+## What Does This Do?
 
-## Features
-- Compute the **CAPE ratio** from Shiller’s historical dataset:
-  - Real Price (inflation-adjusted S&P price index)
-  - Real Earnings (inflation-adjusted EPS, 10-year average)
-- Use the **10-Year Annualized Real Return** (forward-looking, provided in the dataset)
-- Run an **OLS regression**:
-  \[
-  R_{t,t+120} = \alpha + \beta \cdot \log(\text{CAPE}_t) + \varepsilon_t
-  \]
-- Plot:
-  - Actual vs forecasted 10-year real returns
-  - CAPE ratio with its long-term mean
-  - Regression summary box with α, β, and R²
+This project runs two main analyses:
 
----
+**Task 2**: Predicts 10-year forward stock returns based on current CAPE levels using linear regression. Shows how well log(CAPE) can forecast future returns and generates a visualization comparing actual vs. predicted returns.
 
-## Requirements
+**Task 3**: Backtests a simple trading strategy that uses CAPE as a signal - basically investing in stocks when CAPE is below a threshold (indicating potential undervaluation) and sitting in cash otherwise.
 
-- Python **3.12**  
-- Dependencies are managed with [**uv**](https://github.com/astral-sh/uv) via `pyproject.toml`.  
-- A `requirements.txt` is included for compatibility with standard `pip`.
+The computations handle all the heavy lifting - calculating rolling 10-year earnings averages, adjusting for inflation, running regressions, and computing performance metrics.
 
----
+## Getting Started
 
-## Setup
+### Prerequisites
 
-### Using uv (recommended)
+- Python 3.12+
+- Your dataset (Excel file) should be in `data/ie_data.xls`
 
-With uv you don’t need to manually create or activate a virtual environment. Just run:
+### Installation & Running
+
+You have two options depending on your preferred package manager:
+
+#### Option 1: Using uv (recommended)
+
+If you're using [uv](https://github.com/astral-sh/uv), it's super simple:
 
 ```bash
 uv run main.py
 ```
 
-### Using pip
+That's it! `uv` handles everything automatically - no manual virtual environment setup needed.
+
+#### Option 2: Using pip
+
+If you prefer traditional pip:
 
 ```
 python -m venv .venv
@@ -47,6 +43,25 @@ source .venv/bin/activate  # or .venv\Scripts\activate on Windows
 pip install -r requirements.txt
 python main.py
 ```
+
+## What You'll Get
+
+When you run the script, you'll see:
+
+- **Task 2 results**: Regression coefficients (α, β) and R² score showing how well CAPE predicts returns
+- **A visualization** (`data/Figure_1.png`) with:
+  - Actual vs. forecasted 10-year returns
+  - CAPE ratio over time with its historical mean
+- **Task 3 results**: Performance metrics comparing a CAPE-based strategy vs. buy-and-hold
+
+## Project Structure
+
+- `main.py` - Entry point that loads data and orchestrates the analysis
+- `helper.py` - All the computation logic (CAPE calculation, regression, backtesting, plotting)
+- `data/` - Where your input data lives and output figures are saved
+- `requirements.txt` - Dependencies for pip users
+- `pyproject.toml` + `uv.lock` - Dependencies for uv users
+
 
 ## References & Disclaimer
 
