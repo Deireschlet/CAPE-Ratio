@@ -301,13 +301,12 @@ def plot_grid_search_results(results_df: pd.DataFrame) -> None:
 
     print(f"Plotting {len(clean_df)} combinations (dropped {len(results_df) - len(clean_df)} zero-return cases)")
 
-    # Create pivot table for strategy returns
+    # create pivot table
     strategy_pivot = clean_df.pivot(index='threshold', columns='shift', values='strategy_return')
 
-    # Create single plot
     fig, ax = plt.subplots(1, 1, figsize=(10, 6))
 
-    # Strategy returns heatmap
+    # strategy returns heatmap
     sns.heatmap(strategy_pivot * 100, annot=True, fmt='.1f', cmap='RdYlGn',
                 center=0, ax=ax, cbar_kws={'label': 'Annual Return (%)'})
     ax.set_title('CAPE Strategy Returns (%)')
