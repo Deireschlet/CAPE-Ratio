@@ -1,8 +1,7 @@
 import pandas as pd
 import sys
 
-from helper import parse_decimal_date, task_2, task_3
-
+from helper import parse_decimal_date, task_2, task_3, plot_grid_search_results
 
 
 def main():
@@ -23,8 +22,11 @@ def main():
         print(f"[ERROR] Task 2 failed:\n {e}")
 
     try:
-        print("\nRunning Task 3...")
-        task_3(raw_data)
+        print("\nRunning Grid Search...")
+        results = task_3(raw_data)
+        plot_grid_search_results(results)
+        results.to_excel("data/grid_search_results.xlsx")
+
     except Exception as e:
         print(f"[ERROR] Task 3 failed:\n {e}")
 

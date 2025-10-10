@@ -2,6 +2,7 @@ import pandas as pd
 import numpy as np
 from sklearn.linear_model import LinearRegression
 from sklearn.model_selection import train_test_split
+import seaborn as sns
 import matplotlib.pyplot as plt
 
 
@@ -212,42 +213,107 @@ def task_2(raw_data) -> None:
     plot_figure_1(real_annualized_10Y_return, y_pred, cape_ratio, alpha, beta, r2_score)
 
 
-def task_3(raw_data) -> None:
+def task_3(raw_data) -> pd.DataFrame:
     """
-        Backtest a simple CAPE-based trading strategy.
+    Test different CAPE thresholds and signal shifts.
 
-        Parameters
-        ----------
-        raw_data : pd.DataFrame
-            Shiller dataset with columns ['Date', 'Price', 'Price.1', 'Earnings'].
+    Parameters
+    ----------
+    raw_data : pd.DataFrame
+        Shiller dataset
 
-        Strategy
-        --------
-        - Invest in index (weight = 1) if log(CAPE) <= theta (median CAPE in training period)
-        - Otherwise stay in cash (weight = 0)
-        - Backtest over the test window only.
-
+    Returns
+    -------
+    pd.DataFrame
+        Results with columns: threshold, shift, strategy_return, strategy_vol, buy_hold_return, buy_hold_vol
     """
 
     monthly_returns = raw_data["Price.1"].pct_change().dropna()
     cape_ratio = compute_cape(raw_data["Price"], raw_data["Earnings"])
     log_cape_ratio = np.log(cape_ratio)
 
-    model, X_test, y_test, theta = cape_regression(log_cape_ratio, monthly_returns, mode=1, threshold=0.7)
+    thresholds = [0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9]  # percentiles
+    shifts = [1, 12, 24, 60 ,120]  # months
 
-    signal = (log_cape_ratio <= theta).astype(float)
-    weights = signal.shift(1)
+    results = []
 
-    common_idx = weights.dropna().index.intersection(monthly_returns.dropna().index)
-    weights = weights.loc[common_idx]
-    monthly_returns = monthly_returns.loc[common_idx]
+    for threshold in thresholds:
+        for shift in shifts:
+            try:
+                model, X_test, y_test, theta = cape_regression(
+                    log_cape_ratio, monthly_returns, mode=1, threshold=threshold
+                )
 
-    strat_returns = weights * monthly_returns
-    strat_ret_test = strat_returns.loc[X_test.index[0]:]
-    buy_hold_test = monthly_returns.loc[X_test.index[0]:]
+                # Generate signals
+                signal = (log_cape_ratio <= theta).astype(float)
+                weights = signal.shift(shift)
 
-    # Result
-    print(f"[INFO] CAPE threshold (log): {theta:.4f}  →  raw CAPE ≈ {np.exp(theta):.2f}")
-    print(f"[TEST] Strategy  | AnnRet: {ann_return(strat_ret_test):.4%} | AnnVol: {ann_vol(strat_ret_test):.2%}")
-    print(f"[TEST] Buy&Hold  | AnnRet: {ann_return(buy_hold_test):.4%}  | AnnVol: {ann_vol(buy_hold_test):.2%}")
+                common_idx = weights.dropna().index.intersection(monthly_returns.dropna().index)
+                weights_aligned = weights.loc[common_idx]
+                monthly_returns_aligned = monthly_returns.loc[common_idx]
 
+                # returns
+                strat_returns = weights_aligned * monthly_returns_aligned
+                strat_ret_test = strat_returns.loc[X_test.index[0]:]
+                buy_hold_test = monthly_returns_aligned.loc[X_test.index[0]:]
+
+                # metrics
+                strat_ann_ret = ann_return(strat_ret_test)
+                strat_ann_vol = ann_vol(strat_ret_test)
+                bh_ann_ret = ann_return(buy_hold_test)
+                bh_ann_vol = ann_vol(buy_hold_test)
+
+                results.append({
+                    'threshold': threshold,
+                    'shift': shift,
+                    'cape_level': np.exp(theta),
+                    'strategy_return': strat_ann_ret,
+                    'strategy_vol': strat_ann_vol,
+                    'buy_hold_return': bh_ann_ret,
+                    'buy_hold_vol': bh_ann_vol,
+                    'excess_return': strat_ann_ret - bh_ann_ret
+                })
+
+            except Exception as e:
+                print(f"Error with threshold={threshold}, shift={shift}: {e}")
+                continue
+
+    results_df = pd.DataFrame(results)
+    return results_df
+
+
+def plot_grid_search_results(results_df: pd.DataFrame) -> None:
+    """
+    Plot strategy returns for all threshold/shift combinations.
+    Drops rows where any return value is zero.
+
+    Parameters
+    ----------
+    results_df : pd.DataFrame
+        Results from task_3_grid_search
+    """
+
+    # Drop rows where any return is zero
+    clean_df = results_df[
+        (results_df['strategy_return'] != 0) &
+        (results_df['buy_hold_return'] != 0)
+        ].copy()
+
+    print(f"Plotting {len(clean_df)} combinations (dropped {len(results_df) - len(clean_df)} zero-return cases)")
+
+    # Create pivot table for strategy returns
+    strategy_pivot = clean_df.pivot(index='threshold', columns='shift', values='strategy_return')
+
+    # Create single plot
+    fig, ax = plt.subplots(1, 1, figsize=(10, 6))
+
+    # Strategy returns heatmap
+    sns.heatmap(strategy_pivot * 100, annot=True, fmt='.1f', cmap='RdYlGn',
+                center=0, ax=ax, cbar_kws={'label': 'Annual Return (%)'})
+    ax.set_title('CAPE Strategy Returns (%)')
+    ax.set_xlabel('Shift (months)')
+    ax.set_ylabel('Threshold (percentile)')
+
+    plt.tight_layout()
+    plt.savefig("data/strategy_returns_heatmap.png", dpi=300, bbox_inches="tight")
+    plt.show()
